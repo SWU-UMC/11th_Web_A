@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import "../index.css";
 import { Header } from "../components/layout/header";
 import { Providers } from "./providers";
@@ -21,7 +21,17 @@ export default function RootLayout({
     <html lang="ko">
       <body>
         <Providers>
-          <Header />
+          <Suspense
+            fallback={
+              <div
+                className="h-16 border-b border-gray-200 bg-white"
+                aria-label="헤더 불러오는 중"
+              />
+            }
+          >
+            <Header />
+          </Suspense>
+
           {children}
         </Providers>
       </body>

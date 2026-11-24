@@ -1,5 +1,7 @@
+"use client";
+
 import { useQuery } from "@tanstack/react-query";
-import { Link, useParams } from "@tanstack/react-router";
+import Link from "next/link";
 import { getMovieDetail } from "../../api/movies/get-movie-detail";
 import { BookmarkButton } from "../../components/bookmark-button";
 import { RatingPanel } from "../../components/rating-panel";
@@ -28,12 +30,15 @@ function formatRuntime(runtime: number | null) {
   return `${hours}시간 ${minutes}분`;
 }
 
-export function MovieDetailPage() {
-  const { movieId: movieIdParam } = useParams({
-    from: "/movies/$movieId",
-  });
+  interface MovieDetailPageProps {
+  movieIdParam: string;
+  } 
 
+export function MovieDetailPage({
+  movieIdParam,
+}: MovieDetailPageProps) {
   const movieId = Number(movieIdParam);
+
   const isValidMovieId = Number.isInteger(movieId) && movieId > 0;
 
   const movieDetailQuery = useQuery({
@@ -93,7 +98,7 @@ export function MovieDetailPage() {
           <div className="relative mx-auto flex h-full w-[min(1040px,calc(100%-48px))] flex-col py-6">
             <Link
               className="flex w-fit items-center gap-2 text-sm font-bold"
-              to="/"
+              href="/"
             >
               <span aria-hidden="true">‹</span>
               영화 목록
