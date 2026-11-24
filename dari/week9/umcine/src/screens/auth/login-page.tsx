@@ -1,4 +1,6 @@
-import { Link } from "@tanstack/react-router";
+"use client";
+
+import Link from "next/link";
 import {
   useState,
   type SubmitEvent,
@@ -104,7 +106,7 @@ export function LoginPage() {
         아직 회원이 아니신가요?{" "}
         <Link
           className="font-bold text-blue-600"
-          to="/signup"
+          href="/signup"
         >
           회원가입
         </Link>
