@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import Link from "next/link";
 import type { TmdbMovieListItem } from "../../api/movies/models";
 import { getTmdbPosterUrl } from "../../utils/movies/tmdb-image";
 import { BookmarkButton } from "../bookmark-button";
@@ -7,16 +7,16 @@ interface MovieCardProps {
   movie: TmdbMovieListItem;
 }
 
-export default function MovieCard({ movie }: MovieCardProps) {
+export default function MovieCard({
+  movie,
+}: MovieCardProps) {
   const posterUrl = getTmdbPosterUrl(movie.poster_path);
+  const detailHref = `/movies/${movie.id}`;
 
   return (
     <article className="min-w-0">
       <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-gray-200">
-        <Link
-          to="/movies/$movieId"
-          params={{ movieId: String(movie.id) }}
-        >
+        <Link href={detailHref}>
           {posterUrl ? (
             <img
               className="size-full object-cover"
@@ -37,12 +37,7 @@ export default function MovieCard({ movie }: MovieCardProps) {
       </div>
 
       <h2 className="mt-2.5 mb-1 truncate text-[15px] font-bold">
-        <Link
-          to="/movies/$movieId"
-          params={{ movieId: String(movie.id) }}
-        >
-          {movie.title}
-        </Link>
+        <Link href={detailHref}>{movie.title}</Link>
       </h2>
 
       <p className="m-0 text-xs text-gray-400">
