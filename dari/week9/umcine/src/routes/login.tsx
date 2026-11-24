@@ -2,7 +2,7 @@ import {
   createFileRoute,
   redirect,
 } from "@tanstack/react-router";
-import { LoginPage } from "../pages/auth/login-page";
+import { LoginPage } from "../screens/auth/login-page";
 import { useAuthStore } from "../stores/auth-store";
 
 export const Route = createFileRoute("/login")({
