@@ -1,12 +1,21 @@
+"use client";
+
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { getMe } from "../../api/members/me";
 import { useAuthStore } from "../../stores/auth-store";
+import { cn } from "../../utils/cn";
 
 const navLinkClass =
-  "text-[15px] text-gray-600 [&.active]:font-bold [&.active]:text-gray-900 [&.active]:underline [&.active]:underline-offset-4";
+  "text-[15px] text-gray-600";
+
+const activeNavLinkClass =
+  "font-bold text-gray-900 underline underline-offset-4";
 
 export function Header() {
+  const pathname = usePathname();
+
   const accessToken = useAuthStore(
     (state) => state.accessToken,
   );
@@ -19,12 +28,15 @@ export function Header() {
     retry: false,
   });
 
+  const isMovieActive =
+    pathname === "/" || pathname.startsWith("/movies");
+
   return (
     <header className="h-16 border-b border-gray-200 bg-white">
       <div className="mx-auto flex h-full w-[min(1160px,calc(100%-48px))] items-center">
         <Link
           className="flex items-center gap-2.5 text-xl font-extrabold"
-          to="/"
+          href="/"
         >
           <span className="grid size-8 shrink-0 place-items-center rounded-[10px] border-[3px] border-gray-900">
             <img
@@ -42,15 +54,35 @@ export function Header() {
           className="ml-10 flex items-center gap-7"
           aria-label="주요 메뉴"
         >
-          <Link className={navLinkClass} to="/">
+          <Link
+            className={cn(
+              navLinkClass,
+              isMovieActive && activeNavLinkClass,
+            )}
+            href="/"
+          >
             영화
           </Link>
 
-          <Link className={navLinkClass} to="/search">
+          <Link
+            className={cn(
+              navLinkClass,
+              pathname === "/search" &&
+                activeNavLinkClass,
+            )}
+            href="/search"
+          >
             검색
           </Link>
 
-          <Link className={navLinkClass} to="/my">
+          <Link
+            className={cn(
+              navLinkClass,
+              pathname === "/my" &&
+                activeNavLinkClass,
+            )}
+            href="/my"
+          >
             내 정보
           </Link>
         </nav>
@@ -58,7 +90,7 @@ export function Header() {
         <div className="ml-auto flex items-center gap-3">
           <Link
             className="grid size-[42px] place-items-center rounded-lg border border-gray-300"
-            to="/search"
+            href="/search"
             aria-label="영화 검색"
           >
             <img
@@ -72,7 +104,7 @@ export function Header() {
           {!accessToken ? (
             <Link
               className="flex h-9 items-center rounded-md bg-blue-600 px-4 text-sm font-bold text-white"
-              to="/login"
+              href="/login"
             >
               로그인
             </Link>
@@ -84,7 +116,7 @@ export function Header() {
           ) : (
             <Link
               className="flex h-9 items-center rounded-md bg-blue-600 px-4 text-sm font-bold text-white"
-              to="/my"
+              href="/my"
             >
               마이페이지
             </Link>
