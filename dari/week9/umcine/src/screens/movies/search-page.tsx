@@ -1,17 +1,32 @@
+"use client";
+
 /* eslint-disable react-hooks/set-state-in-effect */
+
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect, useState, type SubmitEvent } from "react";
+import Link from "next/link";
+import {
+  useRouter,
+  useSearchParams,
+} from "next/navigation";
+import {
+  useEffect,
+  useState,
+  type SubmitEvent,
+} from "react";
 import { searchMovies } from "../../api/movies/search-movies";
 import { BookmarkButton } from "../../components/bookmark-button";
 import { getTmdbPosterUrl } from "../../utils/movies/tmdb-image";
 
 export function SearchPage() {
-  const { query } = useSearch({ from: "/search" });
-  const navigate = useNavigate({ from: "/search" });
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
-  const [searchText, setSearchText] = useState(query ?? "");
-  const normalizedQuery = query?.trim() ?? "";
+  const query = searchParams.get("query") ?? "";
+
+  const [searchText, setSearchText] =
+    useState(query);
+
+  const normalizedQuery = query.trim();
 
   const searchQuery = useQuery({
     queryKey: ["movies", "search", { query: normalizedQuery }],
@@ -22,16 +37,21 @@ export function SearchPage() {
   const movies = searchQuery.data?.results ?? [];
 
   useEffect(() => {
-    setSearchText(query ?? "");
+    setSearchText(query);
   }, [query]);
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const nextQuery = searchText.trim();
 
-    void navigate({
-      search: nextQuery ? { query: nextQuery } : {},
-    });
+    if (!nextQuery) {
+      router.push("/search");
+      return;
+    }
+
+    router.push(
+      `/search?query=${encodeURIComponent(nextQuery)}`,
+    );
   }
 
   if (!normalizedQuery) {
@@ -133,8 +153,7 @@ export function SearchPage() {
                   key={movie.id}
                 >
                   <Link
-                    to="/movies/$movieId"
-                    params={{ movieId: String(movie.id) }}
+                    href={`/movies/${movie.id}`}
                   >
                     {posterUrl ? (
                       <img
@@ -169,8 +188,7 @@ export function SearchPage() {
 
                     <Link
                       className="text-sm font-bold text-blue-600"
-                      to="/movies/$movieId"
-                      params={{ movieId: String(movie.id) }}
+                      href={`/movies/${movie.id}`}
                     >
                       상세 보기 →
                     </Link>
