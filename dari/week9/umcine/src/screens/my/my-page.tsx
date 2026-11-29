@@ -1,11 +1,12 @@
+"use client";
 import {
   useQueries,
   useQuery,
 } from "@tanstack/react-query";
+import Link from "next/link";
 import { getMe } from "../../api/members/me";
 import { useUpdateMeMutation } from "../../hooks/use-update-me-mutation";
 import { useAuthStore } from "../../stores/auth-store";
-import { Link } from "@tanstack/react-router";
 import {
   useState,
   type ChangeEvent,
@@ -173,7 +174,7 @@ export function MyPage() {
 
       <Link
         className="mt-4 inline-flex rounded-lg bg-blue-600 px-5 py-3 text-sm font-bold text-white"
-        to="/login"
+        href="/login"
       >
         로그인하기
       </Link>
@@ -459,12 +460,7 @@ if (meQuery.isError || !meQuery.data) {
 
                   return (
                     <article key={movie.id} className="min-w-0">
-                      <Link
-                        to="/movies/$movieId"
-                        params={{
-                          movieId: String(movie.id),
-                        }}
-                      >
+                      <Link href={`/movies/${movie.id}`}>
                         <div className="aspect-[2/3] overflow-hidden rounded-lg bg-gray-200">
                           {posterUrl ? (
                             <img
