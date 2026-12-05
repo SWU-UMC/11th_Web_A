@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { useAuthStore } from "@/stores/auth-store";
+import { Link } from "@tanstack/react-router";
+import { useLoginMutation } from "@/hooks/use-login-mutation";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -13,23 +13,22 @@ const iconClass =
 
 export function LoginPage() {
   const [form, setForm] = useState({ email: "", password: "" });
-  const login = useAuthStore((state) => state.login);
-  const navigate = useNavigate();
 
-  const isEmailValid = EMAIL_REGEX.test(form.email.trim());
-  const canSubmit = isEmailValid && form.password.length > 0;
+  const loginMutation = useLoginMutation();
+  const canSubmit = EMAIL_REGEX.test(form.email.trim()) && form.password.length > 0;
 
   const handleChange = (key: keyof typeof form, value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
-  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!canSubmit) return;
+  const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!canSubmit || loginMutation.isPending) return;
 
-    // TODO: 로그인 API 연결 시 이 부분을 API 호출로 교체
-    login(form.email.trim());
-    navigate({ to: "/my_page" });
+    loginMutation.mutate({
+      email: form.email.trim(),
+      password: form.password,
+    });
   };
 
   return (
@@ -74,10 +73,10 @@ export function LoginPage() {
 
           <button
             type="submit"
-            disabled={!canSubmit}
+            disabled={!canSubmit || loginMutation.isPending}
             className="mt-2 h-11 w-full rounded-lg bg-blue-600 text-[15px] font-bold text-white transition-colors disabled:cursor-not-allowed"
           >
-            로그인
+            {loginMutation.isPending ? "로그인 중" : "로그인"}
           </button>
 
           <p className="mt-2 text-center text-sm text-gray-500">

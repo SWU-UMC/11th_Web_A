@@ -1,23 +1,18 @@
-import { Link, useNavigate } from "@tanstack/react-router";
-import { useAuthStore } from "@/stores/auth-store.js";
-
-// 현재 페이지 메뉴는 TanStack Router가 붙여주는 data-status="active"로 밑줄 처리
-const navLinkClass =
-  "text-[15px] font-medium text-[#555555] transition-colors duration-200 hover:text-[#111111] no-underline data-[status=active]:text-[#111111] data-[status=active]:underline data-[status=active]:underline-offset-4";
-
-const loginButtonClass =
-  "bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors duration-200 hover:bg-blue-700 no-underline";
+import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { getMe } from "@/api/members/me";
+import { useAuthStore } from "@/stores/auth-store";
 
 // 상단 Header 컴포넌트
 export function Header() {
-  const user = useAuthStore((state) => state.user);
-  const logout = useAuthStore((state) => state.logout);
-  const navigate = useNavigate();
-
-  const handleLogout = () => {
-    logout();
-    navigate({ to: "/" });
-  };
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const meQuery = useQuery({
+    queryKey: ["members", "me"],
+    queryFn: getMe,
+    enabled: Boolean(accessToken),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
 
   return (
     <header className="w-full bg-white border-b border-[#eaeaea] sticky top-0 z-100">
@@ -30,9 +25,9 @@ export function Header() {
             <h3 className="text-xl font-bold text-[#111111]">UMCine</h3>
           </Link>
           <nav className="flex items-center gap-6">
-            <Link to="/" activeOptions={{ exact: true }} className={navLinkClass}>영화</Link>
-            <Link to="/search" className={navLinkClass}>검색</Link>
-            <Link to="/my_page" className={navLinkClass}>내 정보</Link>
+            <Link to="/" activeOptions={{ exact: true }} className="text-[15px] font-medium text-[#555555] transition-colors duration-200 hover:text-[#111111] no-underline data-[status=active]:text-[#111111] data-[status=active]:underline data-[status=active]:underline-offset-4">영화</Link>
+            <Link to="/search" className="text-[15px] font-medium text-[#555555] transition-colors duration-200 hover:text-[#111111] no-underline data-[status=active]:text-[#111111] data-[status=active]:underline data-[status=active]:underline-offset-4">검색</Link>
+            <Link to="/my_page" className="text-[15px] font-medium text-[#555555] transition-colors duration-200 hover:text-[#111111] no-underline data-[status=active]:text-[#111111] data-[status=active]:underline data-[status=active]:underline-offset-4">내 정보</Link>
           </nav>
         </div>
         <div className="flex items-center gap-4">
@@ -43,12 +38,12 @@ export function Header() {
           >
             <img src="/icons/search.svg" alt="검색 아이콘" className="w-5 h-5" />
           </Link>
-          {user ? (
-            <button type="button" onClick={handleLogout} className={loginButtonClass}>
-              로그아웃
-            </button>
+          {!accessToken ? (
+            <Link to="/login" className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors duration-200 hover:bg-blue-700 no-underline">로그인</Link>
+          ) : meQuery.isLoading ? (
+            <span className="h-10 w-24 animate-pulse rounded-lg bg-gray-200" />
           ) : (
-            <Link to="/login" className={loginButtonClass}>로그인</Link>
+            <Link to="/my_page" className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors duration-200 hover:bg-blue-700 no-underline">마이페이지</Link>
           )}
         </div>
       </div>
