@@ -13,9 +13,10 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as protectedAuthenticatedRouteImport } from './routes/(protected)/_authenticated'
 import { Route as MoviesMovieIdRouteImport } from './routes/movies.$movieId'
-import { Route as My_pageIndexRouteImport } from './routes/my_page.index'
-import { Route as My_pageEditRouteImport } from './routes/my_page.edit'
+import { Route as protectedAuthenticatedMy_pageIndexRouteImport } from './routes/(protected)/_authenticated.my_page.index'
+import { Route as protectedAuthenticatedMy_pageEditRouteImport } from './routes/(protected)/_authenticated.my_page.edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -37,21 +38,27 @@ const SignupRoute = SignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const protectedAuthenticatedRoute = protectedAuthenticatedRouteImport.update({
+  id: '/(protected)/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MoviesMovieIdRoute = MoviesMovieIdRouteImport.update({
   id: '/movies/$movieId',
   path: '/movies/$movieId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const My_pageIndexRoute = My_pageIndexRouteImport.update({
-  id: '/my_page/',
-  path: '/my_page/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const My_pageEditRoute = My_pageEditRouteImport.update({
-  id: '/my_page/edit',
-  path: '/my_page/edit',
-  getParentRoute: () => rootRouteImport,
-} as any)
+const protectedAuthenticatedMy_pageIndexRoute =
+  protectedAuthenticatedMy_pageIndexRouteImport.update({
+    id: '/my_page/',
+    path: '/my_page/',
+    getParentRoute: () => protectedAuthenticatedRoute,
+  } as any)
+const protectedAuthenticatedMy_pageEditRoute =
+  protectedAuthenticatedMy_pageEditRouteImport.update({
+    id: '/my_page/edit',
+    path: '/my_page/edit',
+    getParentRoute: () => protectedAuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -59,8 +66,8 @@ export interface FileRoutesByFullPath {
   '/search': typeof SearchRoute
   '/signup': typeof SignupRoute
   '/movies/$movieId': typeof MoviesMovieIdRoute
-  '/my_page/edit': typeof My_pageEditRoute
-  '/my_page/': typeof My_pageIndexRoute
+  '/my_page/edit': typeof protectedAuthenticatedMy_pageEditRoute
+  '/my_page/': typeof protectedAuthenticatedMy_pageIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -68,8 +75,8 @@ export interface FileRoutesByTo {
   '/search': typeof SearchRoute
   '/signup': typeof SignupRoute
   '/movies/$movieId': typeof MoviesMovieIdRoute
-  '/my_page/edit': typeof My_pageEditRoute
-  '/my_page': typeof My_pageIndexRoute
+  '/my_page/edit': typeof protectedAuthenticatedMy_pageEditRoute
+  '/my_page': typeof protectedAuthenticatedMy_pageIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -77,9 +84,10 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/search': typeof SearchRoute
   '/signup': typeof SignupRoute
+  '/(protected)/_authenticated': typeof protectedAuthenticatedRouteWithChildren
   '/movies/$movieId': typeof MoviesMovieIdRoute
-  '/my_page/edit': typeof My_pageEditRoute
-  '/my_page/': typeof My_pageIndexRoute
+  '/(protected)/_authenticated/my_page/edit': typeof protectedAuthenticatedMy_pageEditRoute
+  '/(protected)/_authenticated/my_page/': typeof protectedAuthenticatedMy_pageIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -106,9 +114,10 @@ export interface FileRouteTypes {
     | '/login'
     | '/search'
     | '/signup'
+    | '/(protected)/_authenticated'
     | '/movies/$movieId'
-    | '/my_page/edit'
-    | '/my_page/'
+    | '/(protected)/_authenticated/my_page/edit'
+    | '/(protected)/_authenticated/my_page/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -116,9 +125,8 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   SearchRoute: typeof SearchRoute
   SignupRoute: typeof SignupRoute
+  protectedAuthenticatedRoute: typeof protectedAuthenticatedRouteWithChildren
   MoviesMovieIdRoute: typeof MoviesMovieIdRoute
-  My_pageEditRoute: typeof My_pageEditRoute
-  My_pageIndexRoute: typeof My_pageIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -151,6 +159,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/(protected)/_authenticated': {
+      id: '/(protected)/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof protectedAuthenticatedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/movies/$movieId': {
       id: '/movies/$movieId'
       path: '/movies/$movieId'
@@ -158,31 +173,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MoviesMovieIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/my_page/': {
-      id: '/my_page/'
+    '/(protected)/_authenticated/my_page/': {
+      id: '/(protected)/_authenticated/my_page/'
       path: '/my_page'
       fullPath: '/my_page/'
-      preLoaderRoute: typeof My_pageIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof protectedAuthenticatedMy_pageIndexRouteImport
+      parentRoute: typeof protectedAuthenticatedRoute
     }
-    '/my_page/edit': {
-      id: '/my_page/edit'
+    '/(protected)/_authenticated/my_page/edit': {
+      id: '/(protected)/_authenticated/my_page/edit'
       path: '/my_page/edit'
       fullPath: '/my_page/edit'
-      preLoaderRoute: typeof My_pageEditRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof protectedAuthenticatedMy_pageEditRouteImport
+      parentRoute: typeof protectedAuthenticatedRoute
     }
   }
 }
+
+interface protectedAuthenticatedRouteChildren {
+  protectedAuthenticatedMy_pageEditRoute: typeof protectedAuthenticatedMy_pageEditRoute
+  protectedAuthenticatedMy_pageIndexRoute: typeof protectedAuthenticatedMy_pageIndexRoute
+}
+
+const protectedAuthenticatedRouteChildren: protectedAuthenticatedRouteChildren =
+  {
+    protectedAuthenticatedMy_pageEditRoute:
+      protectedAuthenticatedMy_pageEditRoute,
+    protectedAuthenticatedMy_pageIndexRoute:
+      protectedAuthenticatedMy_pageIndexRoute,
+  }
+
+const protectedAuthenticatedRouteWithChildren =
+  protectedAuthenticatedRoute._addFileChildren(
+    protectedAuthenticatedRouteChildren,
+  )
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LoginRoute: LoginRoute,
   SearchRoute: SearchRoute,
   SignupRoute: SignupRoute,
+  protectedAuthenticatedRoute: protectedAuthenticatedRouteWithChildren,
   MoviesMovieIdRoute: MoviesMovieIdRoute,
-  My_pageEditRoute: My_pageEditRoute,
-  My_pageIndexRoute: My_pageIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
