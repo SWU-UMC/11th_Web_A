@@ -1,101 +1,66 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useAuthStore } from "@/stores/auth-store";
 import { useBookmarkStore } from "@/stores/bookmark-store";
 import { checkNicknameDuplicate } from "@/api/members/check-nickname-duplicate";
 import { ProfileAvatar } from "@/components/my-page/profile-avatar";
-
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB
+import type { MemberInfo } from "@/api/members/me";
+import { meQueryKey, useMeQuery } from "@/hooks/use-me-query";
+import { useUpdateMeMutation } from "@/hooks/use-update-me-mutation";
 
 const labelClass = "mb-2 block text-sm font-bold text-gray-900";
 const inputClass =
   "h-11 w-full rounded-lg border bg-white px-4 text-[15px] text-gray-900 outline-none transition-colors focus:border-blue-600";
 
 export function MyPageEdit() {
-  const user = useAuthStore((state) => state.user);
-  const updateProfile = useAuthStore((state) => state.updateProfile);
-  const logout = useAuthStore((state) => state.logout);
-  const navigate = useNavigate();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { data: user, isError } = useMeQuery();
 
-  const [nickname, setNickname] = useState(user?.nickname ?? "");
-  const [profileImage, setProfileImage] = useState<string | null>(
-    user?.profileImage ?? null,
-  );
-  const [checkedNickname, setCheckedNickname] = useState<string | null>(null);
+  if (!user) {
+    return <p role="status">{isError ? "내 정보를 불러오지 못했어요." : "내 정보를 불러오는 중이에요."}</p>;
+  }
+
+  return <MyPageEditForm user={user} />;
+}
+
+function MyPageEditForm({ user }: { user: MemberInfo }) {
+  const setAccessToken = useAuthStore((state) => state.setAccessToken);
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const updateMeMutation = useUpdateMeMutation();
+
+  const [nicknameInput, setNicknameInput] = useState(user.nickname);
   const [isChecking, setIsChecking] = useState(false);
 
-  if (!user) return null; // 라우트 가드(requireAuth)가 먼저 처리
-
-  const trimmedNickname = nickname.trim();
-  const isNicknameValid =
-    trimmedNickname.length >= 2 && trimmedNickname.length <= 12;
-  const isNicknameChanged = trimmedNickname !== user.nickname;
-  const isImageChanged = profileImage !== user.profileImage;
-  const isNicknameVerified = checkedNickname === trimmedNickname;
-
-  // 닉네임을 바꿨다면 중복 확인까지 통과해야 저장 가능
-  const canSave =
-    isNicknameValid &&
-    (isNicknameChanged || isImageChanged) &&
-    (!isNicknameChanged || isNicknameVerified);
-
-  const showNicknameError = nickname.length > 0 && !isNicknameValid;
-
-  const handleChangeNickname = (value: string) => {
-    if (isChecking) return;
-    setNickname(value);
-    setCheckedNickname(null); // 값이 바뀌면 다시 중복 확인
-  };
+  const nickname = nicknameInput.trim();
+  const canSubmit = nickname.length >= 2 && nickname.length <= 12;
+  const showNicknameError = nicknameInput.length > 0 && !canSubmit;
 
   const handleCheckDuplicate = async () => {
-    if (!isNicknameValid || isChecking) return;
-    if (!isNicknameChanged) {
+    if (!canSubmit || isChecking) return;
+    if (nickname === user.nickname) {
       alert("현재 사용 중인 닉네임이에요.");
       return;
     }
 
     setIsChecking(true);
     try {
-      const { available } = await checkNicknameDuplicate(trimmedNickname);
-      setCheckedNickname(available ? trimmedNickname : null);
+      const { available } = await checkNicknameDuplicate(nickname);
       alert(
         available ? "사용할 수 있는 닉네임이에요." : "이미 사용 중인 닉네임이에요.",
       );
     } catch {
-      setCheckedNickname(null);
       alert("중복 확인에 실패했어요. 다시 시도해 주세요.");
     } finally {
       setIsChecking(false);
     }
   };
 
-  const handleSelectImage = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = ""; // 같은 파일을 다시 선택해도 change 이벤트가 발생하도록 초기화
-    if (!file) return;
+  const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!canSubmit || updateMeMutation.isPending) return;
 
-    if (!file.type.startsWith("image/")) {
-      alert("이미지 파일만 선택할 수 있어요.");
-      return;
-    }
-    if (file.size > MAX_IMAGE_SIZE) {
-      alert("프로필 이미지는 최대 5MB까지 업로드할 수 있어요.");
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = () => setProfileImage(reader.result as string);
-    reader.readAsDataURL(file);
-  };
-
-  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!canSave) return;
-
-    // TODO: 수정 API 연결 시 이 부분을 API 호출로 교체
-    updateProfile({ nickname: trimmedNickname, profileImage });
-    navigate({ to: "/my_page" });
+    updateMeMutation.mutate({ nickname });
   };
 
   const handleWithdraw = () => {
@@ -103,7 +68,8 @@ export function MyPageEdit() {
 
     // TODO: 회원 탈퇴 API 연결
     useBookmarkStore.setState({ bookmarkedMovieIds: [] });
-    logout();
+    setAccessToken(null);
+    queryClient.removeQueries({ queryKey: meQueryKey, exact: true });
     navigate({ to: "/" });
   };
 
@@ -123,40 +89,23 @@ export function MyPageEdit() {
                 내 정보 수정
               </h1>
               <p className="mt-3 text-sm text-gray-500">
-                닉네임과 프로필 이미지만 변경할 수 있어요.
+                닉네임을 변경할 수 있어요.
               </p>
             </div>
             <button
               type="submit"
-              disabled={!canSave}
+              disabled={!canSubmit || updateMeMutation.isPending}
               className="rounded-lg bg-blue-600 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              변경사항 저장
+              {updateMeMutation.isPending ? "저장 중" : "저장"}
             </button>
           </div>
 
           <div className="mt-10 grid grid-cols-2">
             {/* 왼쪽: 프로필 이미지 */}
             <div className="flex flex-col items-center pt-4">
-              <ProfileAvatar src={profileImage}>
-                <button
-                  type="button"
-                  aria-label="프로필 이미지 변경"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="absolute right-0 bottom-0 flex size-6 translate-x-1 translate-y-1 items-center justify-center rounded-full bg-white"
-                >
-                  <img src="/icons/edit.svg" alt="" className="size-6" />
-                </button>
-              </ProfileAvatar>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleSelectImage}
-              />
+              <ProfileAvatar src={null} />
               <p className="mt-2 text-base font-bold text-gray-900">프로필 이미지</p>
-              <p className="mt-1 text-xs text-gray-400">선택 사항 · 최대 5MB</p>
             </div>
 
             {/* 오른쪽: 닉네임 / 이메일 */}
@@ -168,16 +117,16 @@ export function MyPageEdit() {
                     id="nickname"
                     type="text"
                     placeholder="2–12자"
-                    value={nickname}
-                    disabled={isChecking}
-                    onChange={(e) => handleChangeNickname(e.target.value)}
+                    value={nicknameInput}
+                    disabled={isChecking || updateMeMutation.isPending}
+                    onChange={(e) => setNicknameInput(e.target.value)}
                     className={`${inputClass} pr-24 ${
                       showNicknameError ? "border-red-500" : "border-gray-200"
                     }`}
                   />
                   <button
                     type="button"
-                    disabled={!isNicknameValid || isChecking}
+                    disabled={!canSubmit || isChecking || updateMeMutation.isPending}
                     onClick={handleCheckDuplicate}
                     className="absolute top-1/2 right-4 -translate-y-1/2 text-sm font-bold text-blue-600 hover:text-blue-700 disabled:opacity-50"
                   >
@@ -215,6 +164,7 @@ export function MyPageEdit() {
           </div>
           <button
             type="button"
+            disabled={updateMeMutation.isPending}
             onClick={handleWithdraw}
             className="rounded-lg border border-red-500 bg-white px-5 py-3 text-sm font-bold text-red-600 transition-colors hover:bg-red-100"
           >

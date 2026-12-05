@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueries } from "@tanstack/react-query";
-import { useAuthStore } from "@/stores/auth-store";
+import { useMeQuery } from "@/hooks/use-me-query";
 import { useBookmarkStore } from "@/stores/bookmark-store";
 import { getMovieDetail } from "@/api/movies/get-movie-detail";
 import { getTmdbPosterUrl } from "@/utils/movies/tmdb-image";
@@ -12,7 +12,7 @@ import { ProfileAvatar } from "@/components/my-page/profile-avatar";
 const PAGE_SIZE = 10;
 
 export function MyPage() {
-  const user = useAuthStore((state) => state.user);
+  const { data: user, isError } = useMeQuery();
   const bookmarkedIds = useBookmarkStore((state) => state.bookmarkedMovieIds);
   const [page, setPage] = useState(1);
 
@@ -30,7 +30,9 @@ export function MyPage() {
     })),
   });
 
-  if (!user) return null; // 라우트 가드(requireAuth)가 먼저 처리
+  if (!user) {
+    return <p role="status">{isError ? "내 정보를 불러오지 못했어요." : "내 정보를 불러오는 중이에요."}</p>;
+  }
 
   return (
     <div className="flex min-h-[calc(100vh-65px)] flex-col bg-gray-50">
@@ -52,7 +54,7 @@ export function MyPage() {
         <section className="border-y border-gray-200 py-6">
           <h2 className="mb-5 text-lg font-bold text-gray-900">기본 정보</h2>
           <div className="flex items-center gap-12">
-            <ProfileAvatar src={user.profileImage} />
+            <ProfileAvatar src={null} />
             <dl className="grid flex-1 grid-cols-2">
               <div>
                 <dt className="text-xs text-gray-400">닉네임</dt>
