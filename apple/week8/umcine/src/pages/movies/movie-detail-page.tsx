@@ -1,5 +1,6 @@
 import { Link, useParams } from "@tanstack/react-router";
 import { DetailBookmarkButton } from "../../components/detail-bookmark-button";
+import { MovieRatingPanel } from "../../components/movies/movie-rating-panel";
 import { getMovieDetail } from "../../api/movies/get-movie-detail";
 import { getMovieDetailErrorMessage } from "./../../utils/movies/get-movie-detail-error-message";
 import { getTmdbBackdropUrl } from "../../utils/movies/tmdb-image";
@@ -100,32 +101,7 @@ export function MovieDetailPage() {
               </div>
             </div>
 
-            <aside className="pt-6 flex flex-col">
-              <h3 className="text-base font-bold mb-1">내 평점</h3>
-              <p className="text-xs text-[#888] mb-4">
-                별점은 필수, 후기는 선택이에요.
-              </p>
-
-              <div className="flex gap-2 text-xl text-gray-300 mb-4 cursor-pointer">
-                <img src="/icons/star.svg" />
-                <img src="/icons/star.svg" />
-                <img src="/icons/star.svg" />
-                <img src="/icons/star.svg" />
-                <img src="/icons/star.svg" />
-              </div>
-
-              <textarea
-                className="w-full h-22.5 p-3 border border-gray-200 rounded-md text-[13px] resize-none outline-none mb-4 bg-[#fafafa] focus:bg-white focus:border-[#111]"
-                placeholder="영화를 보고 느낀 점을 남겨보세요."
-              />
-
-              <button
-                type="button"
-                className="w-full h-11 bg-gray-800 text-white border-none rounded-md text-sm font-semibold cursor-pointer"
-              >
-                평점 저장
-              </button>
-            </aside>
+            <MovieRatingPanel movieId={movie.id} />
           </div>
         </main>
       ) : null}
