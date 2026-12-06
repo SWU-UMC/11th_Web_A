@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueries } from "@tanstack/react-query";
 import { useMeQuery } from "@/hooks/use-me-query";
-import { useBookmarkStore } from "@/stores/bookmark-store";
+import { useFavoritesQuery } from "@/hooks/use-favorites";
 import { getMovieDetail } from "@/api/movies/get-movie-detail";
 import { getTmdbPosterUrl } from "@/utils/movies/tmdb-image";
 import { cn } from "@/utils/cn";
@@ -13,7 +13,8 @@ const PAGE_SIZE = 10;
 
 export function MyPage() {
   const { data: user, isError } = useMeQuery();
-  const bookmarkedIds = useBookmarkStore((state) => state.bookmarkedMovieIds);
+  const favoritesQuery = useFavoritesQuery();
+  const bookmarkedIds = favoritesQuery.data?.map(({ movieId }) => movieId) ?? [];
   const [page, setPage] = useState(1);
 
   const totalPages = Math.max(1, Math.ceil(bookmarkedIds.length / PAGE_SIZE));
@@ -76,7 +77,18 @@ export function MyPage() {
         <section className="pt-8">
           <h2 className="mb-5 text-lg font-bold text-gray-900">내 즐겨찾기</h2>
 
-          {bookmarkedIds.length === 0 ? (
+          {favoritesQuery.isError ? (
+            <p role="alert" className="py-16 text-center text-red-600">
+              즐겨찾기 목록을 불러오지 못했어요.{" "}
+              <button type="button" className="underline" onClick={() => void favoritesQuery.refetch()}>
+                다시 시도
+              </button>
+            </p>
+          ) : favoritesQuery.isPending ? (
+            <p role="status" className="py-16 text-center text-gray-400">
+              즐겨찾기 목록을 불러오는 중이에요.
+            </p>
+          ) : bookmarkedIds.length === 0 ? (
             <p className="py-16 text-center text-gray-400">
               아직 즐겨찾기한 영화가 없어요.
             </p>

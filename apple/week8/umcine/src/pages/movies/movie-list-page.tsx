@@ -1,44 +1,22 @@
 import { useState } from "react";
 import Pagination from "./../../components/movies/pagination";
 import MovieGrid from "./../../components/movies/movie-grid";
-import type { TmdbMovieListItem } from "../../api/movies/models";
 import { getMovies } from "../../api/movies/get-movies";
 import { useQuery } from "@tanstack/react-query";
 
-// 북마크 상태를 프론트엔드에서 관리하기 위해 타입을 확장
-type MovieWithBookmark = TmdbMovieListItem & {
-  isBookmarked?: boolean;
-};
-
 export function MovieListPage() {
   const [page, setPage] = useState(1);
-  const [bookmarkedIds, setBookmarkedIds] = useState<number[]>([]);
 
   const moviesQuery = useQuery({
     queryKey: ["movies", "list", { page }],
     queryFn: () => getMovies({ page }),
   });
 
-  const rawMovies = moviesQuery.data?.results ?? [];
+  const movies = moviesQuery.data?.results ?? [];
   const totalPages = moviesQuery.data?.total_pages ?? 0;
-
-  const movies: MovieWithBookmark[] = rawMovies.map((movie) => ({
-    ...movie,
-    isBookmarked: bookmarkedIds.includes(movie.id),
-  }));
 
   const handlePageChange = (nextPage: number) => {
     setPage(nextPage);
-  };
-
-  // 북마크 버튼을 눌렀을 때 실행되는 함수
-  const handleToggleBookmark = (id: number) => {
-    setBookmarkedIds(
-      (prev) =>
-        prev.includes(id)
-          ? prev.filter((bookmarkId) => bookmarkId !== id) // 이미 북마크 되어있다면 제거
-          : [...prev, id], // 아니면 추가
-    );
   };
 
   return (
@@ -55,10 +33,7 @@ export function MovieListPage() {
         ) : (
           <>
             {/* 영화 리스트(그리드 형태) - 현재 페이지의 10개 영화만 보여주기 */}
-            <MovieGrid
-              movies={movies}
-              onToggleBookmark={handleToggleBookmark}
-            />
+            <MovieGrid movies={movies} />
 
             {/* 페이지가 1개 이상 있을 때만 페이지네이션 컴포넌트 추가 */}
             {totalPages > 0 && (

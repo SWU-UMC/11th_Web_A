@@ -3,7 +3,9 @@ import { createRoot } from "react-dom/client";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import { favoritesQueryKey } from "./hooks/use-favorites";
 import { routeTree } from "./routeTree.gen";
+import { useAuthStore } from "./stores/auth-store";
 import "./index.css";
 
 const router = createRouter({ routeTree });
@@ -11,6 +13,14 @@ const ONE_MINUTE = 60 * 1000;
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: ONE_MINUTE } },
 });
+
+const unsubscribeAuth = useAuthStore.subscribe((state, previousState) => {
+  if (state.accessToken !== previousState.accessToken) {
+    queryClient.removeQueries({ queryKey: favoritesQueryKey });
+  }
+});
+
+import.meta.hot?.dispose(unsubscribeAuth);
 
 declare module "@tanstack/react-router" {
   interface Register {
