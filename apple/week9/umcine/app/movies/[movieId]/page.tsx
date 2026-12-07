@@ -1,0 +1,119 @@
+import Image from "next/image";
+import Link from "next/link";
+import { DetailBookmarkButton } from "@/components/bookmarks/detail-bookmark-button";
+import { MovieRatingPanel } from "@/components/movies/movie-rating-panel";
+import { getMovieDetail } from "@/api/movies/get-movie-detail";
+import { getMovieDetailErrorMessage } from "@/utils/get-movie-detail-error-message";
+import { getTmdbBackdropUrl, getTmdbPosterUrl } from "@/utils/tmdb-image";
+import { connection } from "next/server";
+
+// runtime이 숫자일 때 분 값을 시간과 분으로 바꿔 표시 (null이면 정보 없음)
+function formatRuntime(runtime: number | null) {
+  if (!runtime) return "상영 시간 정보가 없어요";
+  const hours = Math.floor(runtime / 60);
+  const minutes = runtime % 60;
+  return hours > 0 ? `${hours}시간 ${minutes}분` : `${minutes}분`;
+}
+
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ movieId: string }>;
+}) {
+  const { movieId: movieIdParam } = await params;
+  const movieId = Number(movieIdParam);
+  if (!Number.isSafeInteger(movieId) || movieId <= 0) {
+    return <main className="p-25 text-center text-[#888]">올바르지 않은 영화 번호예요.</main>;
+  }
+
+  await connection();
+  let movie;
+  try {
+    movie = await getMovieDetail(movieId);
+  } catch (error) {
+    return (
+      <main className="p-25 text-center text-[#888]">
+        {getMovieDetailErrorMessage(error)}
+      </main>
+    );
+  }
+
+  const genres = movie.genres?.length
+    ? movie.genres.map((genre) => genre.name).join(", ")
+    : "장르 정보 없음";
+
+  const posterUrl = getTmdbPosterUrl(movie.poster_path);
+  const backdropUrl = getTmdbBackdropUrl(movie.backdrop_path);
+
+  return (
+    <main className="w-full text-[#111] font-sans">
+      <div className="relative w-full h-95 bg-black overflow-hidden">
+        {backdropUrl ? (
+          <Image
+            fill
+            sizes="100vw"
+            className="absolute inset-0 w-full h-full object-cover object-center"
+            src={backdropUrl}
+            alt=""
+            aria-hidden="true"
+          />
+        ) : null}
+        <div className="absolute inset-0 bg-linear-to-r from-black/80 via-black/40 to-black/10" />
+
+        <div className="relative z-10 max-w-275 h-full mx-auto p-5 sm:px-5 sm:py-6 flex flex-col justify-between box-border">
+          <Link
+            className="flex items-center text-white no-underline text-sm font-medium opacity-90"
+            href="/"
+          >
+            <Image width={20} height={20}
+              src="/icons/chevron-left.svg"
+              alt=""
+              className="invert brightness-0"
+            />
+            <span>영화 목록</span>
+          </Link>
+          <div className="text-white mb-6">
+            <h1 className="text-[34px] font-extrabold mb-2 tracking-[-0.5px] text-white">
+              {movie.title}
+            </h1>
+            <p className="text-sm text-white/70 mb-2">
+              {movie.original_title}
+            </p>
+            <p className="text-[13px] text-white/90 m-0">
+              {movie.release_date} · {genres} ·{" "}
+              {formatRuntime(movie.runtime)}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-275 mx-auto px-5 pt-5 pb-15 grid grid-cols-[1fr_300px] gap-12">
+        <div className="flex gap-7 items-start">
+          {posterUrl ? (
+            <Image
+              width={200}
+              height={290}
+              className="w-50 h-72.5 object-cover rounded-lg relative z-20 shadow-[0_10px_20px_rgba(0,0,0,0.2)] shrink-0"
+              src={posterUrl}
+              alt={`${movie.title} 포스터`}
+            />
+          ) : (
+            <div aria-hidden="true" className="w-50 h-72.5 object-cover rounded-lg relative z-20 shadow-[0_10px_20px_rgba(0,0,0,0.2)] shrink-0 bg-gray-200" />
+          )}
+
+          <div className="pt-6 flex-1">
+            <h2 className="text-lg font-bold mb-4 text-[#111] leading-[1.4]">
+              {movie.tagline}
+            </h2>
+            <p className="text-sm leading-[1.6] text-[#555] mb-6">
+              {movie.overview}
+            </p>
+            <DetailBookmarkButton movieId={movie.id} />
+          </div>
+        </div>
+
+        <MovieRatingPanel movieId={movie.id} />
+      </div>
+    </main>
+  );
+}
